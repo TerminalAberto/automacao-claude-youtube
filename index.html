@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadastra+ | Sistema de Clientes (DEMO)</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#111827; --card:#1f2937; --line:#334155;
+    --txt:#e5e7eb; --mut:#94a3b8; --ok:#22c55e; --err:#ef4444; --warn:#f59e0b; --pri:#38bdf8;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+  button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:.6rem 1rem;background:var(--pri);color:#0b1220;font-weight:600}
+  button.sec{background:var(--card);color:var(--txt);border:1px solid var(--line)}
+  button.dan{background:transparent;color:var(--err);border:1px solid var(--err);padding:.3rem .6rem;font-size:.8rem}
+  button:disabled{opacity:.6;cursor:wait}
+  input{font:inherit;width:100%;padding:.6rem .7rem;border-radius:8px;border:1px solid var(--line);background:#0b1220;color:var(--txt)}
+  input:focus{outline:2px solid var(--pri);border-color:transparent}
+  input.inv{border-color:var(--err)}
+  label{display:block;font-size:.85rem;color:var(--mut);margin-bottom:.3rem}
+  label b{color:var(--err)}
+  .erro{color:var(--err);font-size:.78rem;min-height:1em;margin-top:.25rem}
+  .hidden{display:none!important}
+
+
+  /* app */
+  header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.5rem;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+  .logo{font-weight:800;font-size:1.25rem}.logo span{color:var(--pri)}
+  .logo .tag{font-size:.7rem;background:var(--warn);color:#111;padding:.15rem .45rem;border-radius:4px;margin-left:.5rem;vertical-align:middle}
+  .hdr-dir{display:flex;align-items:center;gap:.8rem;color:var(--mut);font-size:.85rem;flex-wrap:wrap}
+  .toggle{display:flex;align-items:center;gap:.4rem;cursor:pointer}
+  .toggle input{width:auto}
+  main{padding:1.5rem;display:grid;gap:1.25rem;max-width:1400px;margin:0 auto}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem}
+  .card .rot{color:var(--mut);font-size:.8rem}
+  .card .val{font-size:2rem;font-weight:800;margin-top:.2rem;font-variant-numeric:tabular-nums}
+  .val.ok{color:var(--ok)}.val.err{color:var(--err)}.val.pri{color:var(--pri)}
+  .pulse{animation:pulse .5s}
+  @keyframes pulse{50%{transform:scale(1.15)}}
+  .grid2{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:1.25rem}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr}}
+  .painel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1.25rem}
+  .painel h2{margin:0 0 1rem;font-size:1rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+  form .campo{margin-bottom:.75rem}
+  .acoes{display:flex;gap:.5rem;margin-top:.5rem}
+  .acoes button[type=submit]{flex:1}
+  .spin{display:inline-block;width:1em;height:1em;border:2px solid #0b1220;border-right-color:transparent;border-radius:50%;animation:gira .7s linear infinite;vertical-align:-2px;margin-right:.4rem}
+  @keyframes gira{to{transform:rotate(360deg)}}
+
+  /* terminal */
+  #log{background:#020617;border-radius:8px;font-family:var(--mono);font-size:.78rem;height:260px;overflow:auto;padding:.75rem;line-height:1.55}
+  #log .ok{color:var(--ok)}#log .err{color:var(--err)}#log .warn{color:var(--warn)}#log .t{color:#64748b}
+
+  /* tabela */
+  .ferr{display:flex;gap:.5rem;flex-wrap:wrap}
+  .ferr input{width:220px;padding:.4rem .6rem;font-size:.85rem}
+  .ferr button{padding:.4rem .8rem;font-size:.85rem}
+  .tab-wrap{overflow:auto;max-height:480px}
+  table{width:100%;border-collapse:collapse;font-size:.85rem}
+  th,td{text-align:left;padding:.55rem .6rem;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{position:sticky;top:0;background:var(--panel);color:var(--mut);font-weight:600}
+  td.mono{font-family:var(--mono)}
+  tr.novo{animation:destaque 1.6s ease-out}
+  @keyframes destaque{from{background:rgba(34,197,94,.35)}to{background:transparent}}
+  .vazio{color:var(--mut);text-align:center;padding:2rem}
+
+  #toasts{position:fixed;right:1rem;bottom:1rem;display:grid;gap:.5rem;z-index:9}
+  .toast{padding:.75rem 1rem;border-radius:8px;font-size:.9rem;box-shadow:0 6px 20px rgba(0,0,0,.4);animation:entra .25s ease-out;max-width:340px}
+  .toast.ok{background:#14532d;border-left:4px solid var(--ok)}
+  .toast.err{background:#450a0a;border-left:4px solid var(--err)}
+  @keyframes entra{from{transform:translateY(20px);opacity:0}}
+  footer{text-align:center;color:var(--mut);font-size:.75rem;padding:1rem}
+</style>
+</head>
+<body>
+
+<!-- ================= APP ================= -->
+<section id="tela-app">
+  <header>
+    <div class="logo">Cadastra<span>+</span><span class="tag">DEMO</span></div>
+    <div class="hdr-dir">
+      <label class="toggle" title="Simula lentidão e falhas temporárias do servidor (erro 503)">
+        <input type="checkbox" id="modo-instavel" data-testid="modo-instavel"> Modo instável
+      </label>
+      <span id="relogio"></span>
+    </div>
+  </header>
+
+  <main>
+    <div class="cards">
+      <div class="card"><div class="rot">Clientes cadastrados</div><div class="val pri" id="k-total" data-testid="k-total">0</div></div>
+      <div class="card"><div class="rot">Sucessos nesta sessão</div><div class="val ok" id="k-ok">0</div></div>
+      <div class="card"><div class="rot">Rejeitados nesta sessão</div><div class="val err" id="k-rej">0</div></div>
+      <div class="card"><div class="rot">Cadastros por minuto</div><div class="val" id="k-ritmo">0</div></div>
+    </div>
+
+    <div class="grid2">
+      <div style="display:grid;gap:1.25rem;align-content:start">
+        <div class="painel">
+          <h2>Novo cliente</h2>
+          <form id="form-cliente" data-testid="form-cliente" novalidate>
+            <div class="campo">
+              <label for="nome">Nome completo <b>*</b></label>
+              <input id="nome" name="nome" data-testid="campo-nome" autocomplete="off">
+              <div class="erro" id="erro-nome" data-testid="erro-nome"></div>
+            </div>
+            <div class="campo">
+              <label for="cpf">CPF <b>*</b></label>
+              <input id="cpf" name="cpf" inputmode="numeric" placeholder="000.000.000-00" maxlength="14" data-testid="campo-cpf" autocomplete="off">
+              <div class="erro" id="erro-cpf" data-testid="erro-cpf"></div>
+            </div>
+            <div class="campo">
+              <label for="email">E-mail <b>*</b></label>
+              <input id="email" name="email" type="email" placeholder="nome@dominio.com" data-testid="campo-email" autocomplete="off">
+              <div class="erro" id="erro-email" data-testid="erro-email"></div>
+            </div>
+            <div class="campo">
+              <label for="telefone">Telefone</label>
+              <input id="telefone" name="telefone" inputmode="numeric" placeholder="(00) 00000-0000" maxlength="15" data-testid="campo-telefone" autocomplete="off">
+              <div class="erro" id="erro-telefone" data-testid="erro-telefone"></div>
+            </div>
+            <div class="acoes">
+              <button type="submit" id="btn-salvar" data-testid="btn-salvar">Salvar cliente</button>
+              <button type="reset" class="sec" id="btn-limpar">Limpar</button>
+            </div>
+            <!-- resultado legível por automação -->
+            <div id="resultado" data-testid="resultado" data-status="" data-protocolo="" data-mensagem="" hidden></div>
+          </form>
+        </div>
+
+        <div class="painel">
+          <h2>Log de atividade <button class="sec" id="btn-limpar-log" style="padding:.3rem .6rem;font-size:.75rem">limpar</button></h2>
+          <div id="log" data-testid="log"></div>
+        </div>
+      </div>
+
+      <div class="painel">
+        <h2>Clientes
+          <div class="ferr">
+            <input id="busca" placeholder="Buscar por nome, CPF ou e-mail" data-testid="busca">
+            <button class="sec" id="btn-exportar" data-testid="btn-exportar">Exportar CSV</button>
+            <button class="sec" id="btn-zerar" data-testid="btn-zerar">Zerar base</button>
+          </div>
+        </h2>
+        <div class="tab-wrap">
+          <table data-testid="tabela-clientes">
+            <thead><tr><th>Protocolo</th><th>Nome</th><th>CPF</th><th>E-mail</th><th>Telefone</th><th>Cadastro</th><th></th></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer>Cadastra+ é um sistema fictício para demonstração. Use somente dados fictícios.</footer>
+</section>
+
+<div id="toasts"></div>
+
+<script>
+(() => {
+  const CHAVE = "cadastraplus_clientes";
+
+  // ---------- armazenamento (com fallback em memória) ----------
+  let memoria = [];
+  const ler = () => { try { return JSON.parse(localStorage.getItem(CHAVE)) || []; } catch { return memoria; } };
+  const gravar = (d) => { memoria = d; try { localStorage.setItem(CHAVE, JSON.stringify(d)); } catch {} };
+
+  // ---------- utilidades ----------
+  const $ = (s) => document.querySelector(s);
+  const so = (s) => (s || "").replace(/\D/g, "");
+  const agora = () => new Date().toLocaleTimeString("pt-BR");
+  const esc = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const mCPF = (v) => { v = so(v).slice(0,11);
+    return v.replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d{1,2})$/,"$1-$2"); };
+  const mTel = (v) => { v = so(v).slice(0,11);
+    if (v.length <= 10) return v.replace(/(\d{2})(\d)/,"($1) $2").replace(/(\d{4})(\d)/,"$1-$2");
+    return v.replace(/(\d{2})(\d)/,"($1) $2").replace(/(\d{5})(\d)/,"$1-$2"); };
+  const cpfValido = (c) => {
+    c = so(c); if (c.length !== 11 || /^(\d)\1{10}$/.test(c)) return false;
+    for (const n of [9, 10]) {
+      let s = 0; for (let i = 0; i < n; i++) s += +c[i] * (n + 1 - i);
+      if ((s * 10) % 11 % 10 !== +c[n]) return false;
+    } return true; };
+  const emailValido = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+
+  function toast(msg, tipo) {
+    const t = document.createElement("div"); t.className = "toast " + tipo; t.textContent = msg;
+    const box=$("#toasts"); while(box.children.length>=4) box.firstChild.remove(); box.appendChild(t); setTimeout(() => t.remove(), 3500);
+  }
+  function log(msg, tipo = "") {
+    const l = $("#log"); const d = document.createElement("div");
+    d.innerHTML = `<span class="t">[${agora()}]</span> <span class="${tipo}">${esc(msg)}</span>`;
+    l.appendChild(d); l.scrollTop = l.scrollHeight;
+  }
+  function bump(el, v) { el.textContent = v; el.classList.remove("pulse"); void el.offsetWidth; el.classList.add("pulse"); }
+
+
+  // ---------- máscaras ----------
+  $("#cpf").addEventListener("input", (e) => e.target.value = mCPF(e.target.value));
+  $("#telefone").addEventListener("input", (e) => e.target.value = mTel(e.target.value));
+
+  // ---------- métricas ----------
+  const st = { ok: 0, rej: 0, tempos: [] };
+  function metricas() {
+    const lim = Date.now() - 60000; st.tempos = st.tempos.filter(t => t > lim);
+    $("#k-ritmo").textContent = st.tempos.length;
+    $("#relogio").textContent = new Date().toLocaleString("pt-BR");
+  }
+  setInterval(metricas, 1000);
+
+  // ---------- validação ----------
+  function validar(d, base) {
+    const erros = {};
+    if (!d.nome) erros.nome = "Nome é obrigatório.";
+    else if (d.nome.split(/\s+/).length < 2) erros.nome = "Informe nome e sobrenome.";
+    if (!so(d.cpf)) erros.cpf = "CPF é obrigatório.";
+    else if (!cpfValido(d.cpf)) erros.cpf = "CPF inválido (dígito verificador).";
+    else if (base.some(c => so(c.cpf) === so(d.cpf))) erros.cpf = "CPF já cadastrado.";
+    if (!d.email) erros.email = "E-mail é obrigatório.";
+    else if (!emailValido(d.email)) erros.email = "E-mail em formato inválido.";
+    else if (base.some(c => c.email === d.email)) erros.email = "E-mail já cadastrado.";
+    if (d.telefone && ![10, 11].includes(so(d.telefone).length)) erros.telefone = "Telefone deve ter DDD + número.";
+    return erros;
+  }
+  function marcarErros(erros) {
+    for (const f of ["nome","cpf","email","telefone"]) {
+      $("#erro-" + f).textContent = erros[f] || "";
+      $("#" + f).classList.toggle("inv", !!erros[f]);
+    }
+  }
+  function resultado(status, protocolo, mensagem) {
+    const r = $("#resultado");
+    r.dataset.status = status; r.dataset.protocolo = protocolo || ""; r.dataset.mensagem = mensagem;
+    r.textContent = `${status}|${protocolo || ""}|${mensagem}`;
+  }
+
+  // ---------- salvar ----------
+  $("#form-cliente").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const d = {
+      nome: $("#nome").value.trim().replace(/\s+/g, " "),
+      cpf: mCPF($("#cpf").value),
+      email: $("#email").value.trim().toLowerCase(),
+      telefone: $("#telefone").value ? mTel($("#telefone").value) : ""
+    };
+    resultado("processando", "", "");
+    const base = ler();
+    const erros = validar(d, base);
+    marcarErros(erros);
+    if (Object.keys(erros).length) {
+      const msg = Object.values(erros).join(" ");
+      st.rej++; bump($("#k-rej"), st.rej);
+      log(`REJEITADO ${d.nome || "(sem nome)"}: ${msg}`, "err");
+      toast(msg, "err"); resultado("erro", "", msg); return;
+    }
+
+    const btn = $("#btn-salvar"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Salvando...';
+    const instavel = $("#modo-instavel").checked;
+    await new Promise(r => setTimeout(r, instavel ? 600 + Math.random() * 1800 : 250 + Math.random() * 350));
+    btn.disabled = false; btn.textContent = "Salvar cliente";
+
+    if (instavel && Math.random() < 0.15) {
+      const msg = "Erro 503: servidor indisponível, tente novamente.";
+      log(`FALHA TEMPORÁRIA ao salvar ${d.nome}: ${msg}`, "warn");
+      toast(msg, "err"); resultado("falha_temporaria", "", msg); return;
+    }
+
+    const seq = (base.reduce((m, c) => Math.max(m, c.seq), 0) || 0) + 1;
+    const cli = { ...d, seq, protocolo: "CLI-" + String(seq).padStart(6, "0"), criado: new Date().toISOString() };
+    base.unshift(cli); gravar(base);
+    st.ok++; st.tempos.push(Date.now()); bump($("#k-ok"), st.ok); metricas();
+    log(`OK ${cli.protocolo} ${cli.nome}`, "ok");
+    toast(`Cliente salvo: ${cli.protocolo}`, "ok");
+    resultado("sucesso", cli.protocolo, "Cadastrado com sucesso.");
+    e.target.reset(); marcarErros({}); render(cli.protocolo); $("#nome").focus();
+  });
+  $("#form-cliente").addEventListener("reset", () => marcarErros({}));
+
+  // ---------- tabela ----------
+  function render(novo) {
+    const q = $("#busca").value.trim().toLowerCase();
+    const base = ler();
+    bump($("#k-total"), base.length);
+    const lista = q ? base.filter(c => (c.nome + c.cpf + so(c.cpf) + c.email).toLowerCase().includes(q)) : base;
+    $("#tbody").innerHTML = lista.length ? lista.map(c => `
+      <tr class="${c.protocolo === novo ? "novo" : ""}" data-protocolo="${c.protocolo}">
+        <td class="mono">${c.protocolo}</td><td>${esc(c.nome)}</td><td class="mono">${esc(c.cpf)}</td>
+        <td>${esc(c.email)}</td><td class="mono">${esc(c.telefone || "—")}</td>
+        <td>${new Date(c.criado).toLocaleString("pt-BR")}</td>
+        <td><button class="dan" data-del="${c.protocolo}">excluir</button></td>
+      </tr>`).join("") : `<tr><td colspan="7" class="vazio">Nenhum cliente cadastrado.</td></tr>`;
+  }
+  $("#busca").addEventListener("input", () => render());
+  $("#tbody").addEventListener("click", (e) => {
+    const p = e.target.dataset.del; if (!p) return;
+    gravar(ler().filter(c => c.protocolo !== p)); log(`Excluído ${p}`, "warn"); render();
+  });
+  $("#btn-zerar").addEventListener("click", () => {
+    gravar([]); st.ok = st.rej = 0; st.tempos = []; bump($("#k-ok"), 0); bump($("#k-rej"), 0);
+    log("Base zerada", "warn"); render();
+  });
+  $("#btn-limpar-log").addEventListener("click", () => $("#log").innerHTML = "");
+  $("#btn-exportar").addEventListener("click", () => {
+    const linhas = [["protocolo","nome","cpf","email","telefone","criado"], ...ler().map(c => [c.protocolo,c.nome,c.cpf,c.email,c.telefone,c.criado])];
+    const csv = linhas.map(l => l.map(v => `"${String(v ?? "").replace(/"/g,'""')}"`).join(";")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" }));
+    a.download = "clientes_cadastraplus.csv"; a.click();
+  });
+
+  render(); metricas(); log("Sistema pronto", "ok"); $("#nome").focus();
+})();
+</script>
+</body>
+</html>
